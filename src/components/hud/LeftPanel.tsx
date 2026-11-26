@@ -12,6 +12,8 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
   const homeCountry = useUserStore((state) => state.homeCountry);
   const resetProgress = useUserStore((state) => state.resetProgress);
 
+  const activeFlight = useUserStore((state) => state.activeFlight);
+
   const [isOpen, setIsOpen] = useState(true);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
@@ -69,7 +71,7 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
       <button
         type="button"
         className="primary-submit-btn"
-        disabled={!homeCountry}
+        disabled={!homeCountry || activeFlight !== null}
         onClick={onOpenSpinWheel}
       >
         {t('SPIN_WHEEL_BUTTON')}

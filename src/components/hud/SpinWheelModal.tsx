@@ -4,14 +4,24 @@ import { CAPITAL_COORDS, FLIGHT_ROUTES, type CountryId } from '../../data/worldD
 import { useUserStore } from '../../store/useUserStore.ts';
 
 interface SpinWheelModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onDestinationSelected: (destination: CountryId) => void;
+  isOpen: boolean;
+  onClose: () => void;
+  onDestinationSelected: (destination: CountryId) => void;
 }
 
 const ALL_COUNTRIES = Object.keys(CAPITAL_COORDS) as CountryId[];
 const SLICE_COLORS = ['#1e3a8a', '#0f766e', '#1d4ed8', '#0369a1', '#312e81', '#0e7490'];
 const MAX_WHEEL_SLICES = 20;
+
+const FULL_WHEEL_ROTATIONS = 6;
+const SIGMA_SPREAD_PER_SLICE = 6;
+const SAFE_EDGE_MARGIN_RATIO = 0.42;
+const MIN_RANDOM_EPSILON = 1e-7;
+
+// Animation & modal timing (ms)
+const SPIN_DURATION_SEC = 4.4;
+const RESULT_HOLD_MS = 1800;
+const MODAL_FADE_MS = 280;
 
 function createSlicePath(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
   const startRad = (startDeg * Math.PI) / 180;
@@ -25,6 +35,16 @@ function createSlicePath(cx: number, cy: number, r: number, startDeg: number, en
   const largeArcFlag = endDeg - startDeg > 180 ? 1 : 0;
 
   return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+}
+
+function randomNormalSliceOffset(sliceAngle: number): number {
+  const u1 = Math.max(MIN_RANDOM_EPSILON, Math.random());
+  const u2 = Math.random();
+  const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+
+  const stdDev = sliceAngle / SIGMA_SPREAD_PER_SLICE;
+  const maxOffset = sliceAngle * SAFE_EDGE_MARGIN_RATIO;
+  return Math.max(-maxOffset, Math.min(maxOffset, z * stdDev));
 }
 
 export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinWheelModalProps) {
@@ -64,11 +84,13 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
     const winnerCode = candidates[winningIndex];
 
     const sliceCenterDeg = (winningIndex + 0.5) * sliceAngle;
-    const targetOffset = (360 - sliceCenterDeg) % 360;
+    const landingDeg = sliceCenterDeg + randomNormalSliceOffset(sliceAngle);
+
+    const targetOffset = (360 - landingDeg + 360) % 360;
     const currentMod = ((rotation % 360) + 360) % 360;
     const delta = (targetOffset - currentMod + 360) % 360;
 
-    const fullSpins = 6 * 360;
+    const fullSpins = FULL_WHEEL_ROTATIONS * 360;
     setPendingWinner(winnerCode);
     setIsSpinning(true);
     setRotation((prev) => prev + fullSpins + delta);
@@ -89,8 +111,8 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
         setIsClosing(false);
         onDestinationSelected(chosen);
         onClose();
-      }, 280);
-    }, 1800);
+      }, MODAL_FADE_MS);
+    }, RESULT_HOLD_MS);
   };
 
   const handleBackdropClose = () => {
@@ -102,8 +124,9 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
     }, 280);
   };
 
-  const flightDuration =
-    revealedWinner && homeCountry ? FLIGHT_ROUTES[homeCountry]?.[revealedWinner] : null;
+  const flightDuration = revealedWinner && homeCountry ? FLIGHT_ROUTES[homeCountry]?.[revealedWinner] : null;
+  const flightDurationMinutes = flightDuration ? flightDuration % 60 : null;
+  const flightDurationHours = flightDuration ? Math.floor(flightDuration / 60) : null;
 
   return (
     <div className={`modal-backdrop ${isClosing ? 'closing' : ''}`}>
@@ -145,7 +168,7 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
               style={{
                 transform: `rotate(${rotation}deg)`,
                 transition: isSpinning
-                  ? 'transform 4s cubic-bezier(0.12, 0.85, 0.25, 1)'
+                  ? `transform ${SPIN_DURATION_SEC}s cubic-bezier(0.35, 0.02, 0.12, 1)`
                   : 'none',
               }}
             >
@@ -208,7 +231,7 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
                 <div>
                   <div className="result-label">{t('FLIGHT_TIME_LABEL')}</div>
                   <div className="result-time">
-                    {flightDuration} {t('MINUTES_UNIT')}
+                    {flightDurationHours} {t('HOURS_UNIT')} {flightDurationMinutes} {t('MINUTES_UNIT')}
                   </div>
                 </div>
               </div>

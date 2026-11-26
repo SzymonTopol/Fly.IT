@@ -21,10 +21,13 @@
   "SPIN_OPEN_BUTTON": "Losuj kierunek",
   "SPIN_MODAL_TITLE": "Koło kierunków",
   "ONLY_UNDISCOVERED_LABEL": "Tylko nieodkryte kraje",
+  "SPIN_WHEEL_BUTTON": "Wylosuj kolejny kierunek",
   "SPIN_ACTION_BUTTON": "LOSUJ",
   "BACK_BUTTON": "Wróć",
   "NO_COUNTRIES_AVAILABLE": "Wszystkie dostępne kraje zostały już odkryte!",
   "PULLED_COUNTRY_LABEL": "Wylosowany kraj",
   "FLIGHT_TIME_LABEL": "Czas lotu",
-  "MINUTES_UNIT": "min"
+  "HOURS_UNIT": "godz",
+  "MINUTES_UNIT": "min",
+  "NO_DESTINATION_SELECTED": "Nie wybrano celu. Wybierz kierunek w lewym panelu"
 }

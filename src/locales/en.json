@@ -21,10 +21,13 @@
   "SPIN_OPEN_BUTTON": "Pick Destination",
   "SPIN_MODAL_TITLE": "Destination Roulette",
   "ONLY_UNDISCOVERED_LABEL": "Undiscovered countries only",
-  "SPIN_ACTION_BUTTON": "LOSUJ",
+  "SPIN_WHEEL_BUTTON": "Pick next destination",
+  "SPIN_ACTION_BUTTON": "SPIN",
   "BACK_BUTTON": "Back",
   "NO_COUNTRIES_AVAILABLE": "All available countries have already been discovered!",
   "PULLED_COUNTRY_LABEL": "Pulled country",
   "FLIGHT_TIME_LABEL": "Flight time",
-  "MINUTES_UNIT": "min"
+  "HOURS_UNIT": "h",
+  "MINUTES_UNIT": "min",
+  "NO_DESTINATION_SELECTED": "No destination selected. Pick one using left panel"
 }
