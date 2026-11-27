@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react';
-import planeImg from '../../assets/plane_test.png';
+import planeImg from '../../assets/Plane_icon.png';
 import { CAPITAL_COORDS } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 

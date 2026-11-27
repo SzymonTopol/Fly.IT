@@ -29,5 +29,18 @@
   "FLIGHT_TIME_LABEL": "Flight time",
   "HOURS_UNIT": "h",
   "MINUTES_UNIT": "min",
-  "NO_DESTINATION_SELECTED": "No destination selected. Pick one using left panel"
+  "NO_DESTINATION_SELECTED": "No destination selected. Pick one using left panel",
+  "FLIGHT_PAUSED": "Flight Paused",
+  "FLIGHT_RESUMED": "Flight Resumed",
+  "ARRIVAL_TITLE": "Flight Complete",
+  "YOU_REACHED_LABEL": "You reached",
+  "FLIGHTS_TAKEN_LABEL": "Flights taken",
+  "DISCOVERED_LIST_TITLE": "Discovered",
+  "UNDISCOVERED_LIST_TITLE": "Undiscovered",
+  "EMPTY_LIST_PLACEHOLDER": "None yet",
+  "RADIO_TOGGLE_LABEL": "Lofi Radio",
+  "CABIN_TOGGLE_LABEL": "Cabin Hum",
+  "RADIO_VOLUME_LABEL": "Radio Volume",
+  "CABIN_VOLUME_LABEL": "Cabin Volume",
+  "RADIO_STREAM_URL_LABEL": "Stream URL"
 }

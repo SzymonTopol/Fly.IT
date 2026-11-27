@@ -9,6 +9,9 @@ import { HomeCountryModal } from './components/hud/HomeCountryModal.tsx';
 import { SpinWheelModal } from './components/hud/SpinWheelModal.tsx';
 import { FlightPlaneOverlay } from './components/map/FlightPlaneOverlay.tsx';
 import { useUserStore } from './store/useUserStore.ts';
+import { FlightStatusBadge } from './components/hud/FlightStatusBadge.tsx';
+import { DiscoveredMapHighlight } from './components/map/DiscoveredMapHighlight.tsx';
+import { FlightArrivalModal } from './components/hud/FlightArrivalModal.tsx';
 
 function App() {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -20,6 +23,7 @@ function App() {
   return (
     <div className="app-viewport">
       <HomeCountryModal />
+      <FlightArrivalModal />
       <SpinWheelModal
         isOpen={isSpinModalOpen}
         onClose={() => setIsSpinModalOpen(false)}
@@ -27,15 +31,16 @@ function App() {
       />
       <LeftPanel onOpenSpinWheel={() => setIsSpinModalOpen(true)} />
       <TopPanel />
+      <FlightStatusBadge />
       {DEBUG && <DebugOverlay svgRef={svgRef} />}
 
       <TransformWrapper
-        initialScale={1}
-        minScale={0.5}
-        maxScale={8}
+        initialScale={1.5}
+        minScale={0.8}
+        maxScale={15}
         centerOnInit={true}
-        wheel={{ step: 0.08 }}
-        zoomAnimation={{ animationTime: 250, animationType: 'easeOut' }}
+        wheel={{ step: 0.008 }}
+        zoomAnimation={{ animationTime: 350, animationType: 'easeOut' }}
         panning={{ velocityDisabled: false }}
         onTransform={() => setZoomTick((t) => t + 1)}
       >
@@ -53,6 +58,7 @@ function App() {
               }}
             />
             <FlightPlaneOverlay svgRef={svgRef} zoomTick={zoomTick} />
+            <DiscoveredMapHighlight svgRef={svgRef} />
           </div>
         </TransformComponent>
       </TransformWrapper>

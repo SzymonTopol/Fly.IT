@@ -1,22 +1,52 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CAPITAL_COORDS, type CountryId } from '../../data/worldData.ts';
 import { SUPPORTED_LANGUAGES } from '../../i18n.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
+import gearIcon from '../../assets/Gear_icon.png';
+import { DEFAULT_RADIO_STREAM_URL } from '../../audio/soundEngine.ts';
 
 interface LeftPanelProps {
   onOpenSpinWheel: () => void;
 }
 
+const ALL_COUNTRIES = Object.keys(CAPITAL_COORDS) as CountryId[];
+
 export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
   const { t, i18n } = useTranslation();
   const homeCountry = useUserStore((state) => state.homeCountry);
+  const discoveredCountries = useUserStore((state) => state.discoveredCountries);
+  const flightsTaken = useUserStore((state) => state.flightsTaken);
+  const activeFlight = useUserStore((state) => state.activeFlight);
   const resetProgress = useUserStore((state) => state.resetProgress);
 
-  const activeFlight = useUserStore((state) => state.activeFlight);
+  const radioEnabled = useUserStore((state) => state.radioEnabled);
+  const cabinEnabled = useUserStore((state) => state.cabinEnabled);
+  const radioVolume = useUserStore((state) => state.radioVolume);
+  const cabinVolume = useUserStore((state) => state.cabinVolume);
+  const radioStreamUrl = useUserStore((state) => state.radioStreamUrl);
+  
+  const toggleRadio = useUserStore((state) => state.toggleRadio);
+  const toggleCabin = useUserStore((state) => state.toggleCabin);
+  const setRadioVolume = useUserStore((state) => state.setRadioVolume);
+  const setCabinVolume = useUserStore((state) => state.setCabinVolume);
+  const setRadioStreamUrl = useUserStore((state) => state.setRadioStreamUrl);
 
   const [isOpen, setIsOpen] = useState(true);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
+
+  const discoveredList = useMemo(() => {
+    return [...discoveredCountries].sort((a, b) =>
+      t(`countries.${a}`).localeCompare(t(`countries.${b}`))
+    );
+  }, [discoveredCountries, t]);
+
+  const undiscoveredList = useMemo(() => {
+    return ALL_COUNTRIES.filter(
+      (code) => code !== homeCountry && !discoveredCountries.includes(code)
+    ).sort((a, b) => t(`countries.${a}`).localeCompare(t(`countries.${b}`)));
+  }, [homeCountry, discoveredCountries, t]);
 
   const handleTogglePanel = () => {
     if (isOpen && isOptionsOpen) {
@@ -63,9 +93,18 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
         </select>
       </div>
 
-      <div style={{ color: '#94a3b8', fontSize: '0.875rem' }}>
-        {t('MAIN_COUNTRY_INFO_LEFT_PANEL')}
-        {homeCountry ? t(`countries.${homeCountry}`) : '-'}
+      {/* Base & Flight Counter Summary */}
+      <div className="left-panel-stats">
+        <div className="left-panel-stat-row">
+          <span>{t('MAIN_COUNTRY_INFO_LEFT_PANEL')}</span>
+          <span className="left-panel-stat-value">
+            {homeCountry ? t(`countries.${homeCountry}`) : '—'}
+          </span>
+        </div>
+        <div className="left-panel-stat-row">
+          <span>{t('FLIGHTS_TAKEN_LABEL')}:</span>
+          <span className="left-panel-stat-value">{flightsTaken}</span>
+        </div>
       </div>
 
       <button
@@ -74,8 +113,46 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
         disabled={!homeCountry || activeFlight !== null}
         onClick={onOpenSpinWheel}
       >
-        {t('SPIN_WHEEL_BUTTON')}
+        {t('SPIN_OPEN_BUTTON')}
       </button>
+
+      {/* Discovered Countries Listbox */}
+      <div className="country-listbox">
+        <div className="country-listbox-header">
+          <span>{t('DISCOVERED_LIST_TITLE')}</span>
+          <span className="country-listbox-count">{discoveredList.length}</span>
+        </div>
+        <div className="country-listbox-body">
+          {discoveredList.length === 0 ? (
+            <div className="country-listbox-empty">{t('EMPTY_LIST_PLACEHOLDER')}</div>
+          ) : (
+            discoveredList.map((code) => (
+              <div key={code} className="country-listbox-item">
+                {t(`countries.${code}`)}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Undiscovered Countries Listbox */}
+      <div className="country-listbox">
+        <div className="country-listbox-header">
+          <span>{t('UNDISCOVERED_LIST_TITLE')}</span>
+          <span className="country-listbox-count">{undiscoveredList.length}</span>
+        </div>
+        <div className="country-listbox-body">
+          {undiscoveredList.length === 0 ? (
+            <div className="country-listbox-empty">{t('EMPTY_LIST_PLACEHOLDER')}</div>
+          ) : (
+            undiscoveredList.map((code) => (
+              <div key={code} className="country-listbox-item">
+                {t(`countries.${code}`)}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
 
       <button
         type="button"
@@ -84,30 +161,98 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
         aria-label={t('OPTIONS_TITLE')}
         title={t('OPTIONS_TITLE')}
       >
-        *
+        <img src={gearIcon} alt={t('OPTIONS_TITLE')} />
       </button>
 
-      <div className={`options-flyout ${isOptionsOpen ? 'open' : ''}`}>
-        <h3 className="options-flyout-title">{t('OPTIONS_TITLE')}</h3>
-
-        <button
-          type="button"
-          className="danger-btn"
-          onClick={handleEraseData}
-        >
-          {confirmErase ? t('ERASE_DATA_CONFIRM') : t('ERASE_DATA_BUTTON')}
-        </button>
-
-        {confirmErase && (
+        <div className="audio-toggle-row">
           <button
             type="button"
-            className="secondary-cancel-btn"
-            onClick={() => setConfirmErase(false)}
+            className={`audio-toggle-btn ${radioEnabled ? 'active' : ''}`}
+            onClick={toggleRadio}
           >
-            {t('ERASE_DATA_CANCEL')}
+            <span className="audio-dot" />
+            <span>{t('RADIO_TOGGLE_LABEL')}</span>
           </button>
-        )}
+
+          <button
+            type="button"
+            className={`audio-toggle-btn ${cabinEnabled ? 'active' : ''}`}
+            onClick={toggleCabin}
+          >
+            <span className="audio-dot" />
+            <span>{t('CABIN_TOGGLE_LABEL')}</span>
+          </button>
       </div>
+
+        <div className={`options-flyout ${isOptionsOpen ? 'open' : ''}`}>
+  <h3 className="options-flyout-title">{t('OPTIONS_TITLE')}</h3>
+          
+    <div className="options-control-group">
+      <div className="options-control-label">
+        <span>{t('RADIO_VOLUME_LABEL')}</span>
+        <span>{Math.round(radioVolume * 100)}%</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={radioVolume}
+        onChange={(e) => setRadioVolume(Number(e.target.value))}
+        className="options-slider"
+      />
+    </div>
+          
+    <div className="options-control-group">
+      <div className="options-control-label">
+        <span>{t('CABIN_VOLUME_LABEL')}</span>
+        <span>{Math.round(cabinVolume * 100)}%</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={cabinVolume}
+        onChange={(e) => setCabinVolume(Number(e.target.value))}
+        className="options-slider"
+      />
+    </div>
+          
+    <div className="options-control-group">
+      <label htmlFor="radio-stream-url" className="options-control-label">
+        <span>{t('RADIO_STREAM_URL_LABEL')}</span>
+      </label>
+      <input
+        id="radio-stream-url"
+        type="url"
+        value={radioStreamUrl}
+        onChange={(e) => setRadioStreamUrl(e.target.value)}
+        placeholder={DEFAULT_RADIO_STREAM_URL}
+        className="options-url-input"
+      />
+    </div>
+          
+    <hr className="options-divider" />
+
+          <button
+            type="button"
+            className="danger-btn"
+            onClick={handleEraseData}
+          >
+            {confirmErase ? t('ERASE_DATA_CONFIRM') : t('ERASE_DATA_BUTTON')}
+          </button>
+
+          {confirmErase && (
+            <button
+              type="button"
+              className="secondary-cancel-btn"
+              onClick={() => setConfirmErase(false)}
+            >
+              {t('ERASE_DATA_CANCEL')}
+            </button>
+          )}
+        </div>
 
       <button
         type="button"

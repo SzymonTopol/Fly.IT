@@ -29,5 +29,18 @@
   "FLIGHT_TIME_LABEL": "Czas lotu",
   "HOURS_UNIT": "godz",
   "MINUTES_UNIT": "min",
-  "NO_DESTINATION_SELECTED": "Nie wybrano celu. Wybierz kierunek w lewym panelu"
+  "NO_DESTINATION_SELECTED": "Nie wybrano celu. Wybierz kierunek w lewym panelu",
+  "FLIGHT_PAUSED": "Lot wstrzymany",
+  "FLIGHT_RESUMED": "Lot wznowiony",
+  "ARRIVAL_TITLE": "Lot zakończony",
+  "YOU_REACHED_LABEL": "Dotarłeś do",
+  "FLIGHTS_TAKEN_LABEL": "Wykonane loty",
+  "DISCOVERED_LIST_TITLE": "Odkryte",
+  "UNDISCOVERED_LIST_TITLE": "Nieodkryte",
+  "EMPTY_LIST_PLACEHOLDER": "Brak",
+  "RADIO_TOGGLE_LABEL": "Radio Lofi",
+  "CABIN_TOGGLE_LABEL": "Szum kabiny",
+  "RADIO_VOLUME_LABEL": "Głośność radia",
+  "CABIN_VOLUME_LABEL": "Głośność kabiny",
+  "RADIO_STREAM_URL_LABEL": "Adres strumienia"
 }
