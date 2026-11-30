@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CAPITAL_COORDS, FLIGHT_ROUTES, type CountryId } from '../../data/worldData.ts';
+import { FLIGHT_ROUTES, type CountryId } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 
 interface SpinWheelModalProps {
@@ -9,42 +9,43 @@ interface SpinWheelModalProps {
   onDestinationSelected: (destination: CountryId) => void;
 }
 
-const ALL_COUNTRIES = Object.keys(CAPITAL_COORDS) as CountryId[];
-const SLICE_COLORS = ['#1e3a8a', '#0f766e', '#1d4ed8', '#0369a1', '#312e81', '#0e7490'];
+const SLICE_COLORS = ['#0f4c81', '#1e3a8a', '#0d5c63', '#1e293b', '#1d4ed8'];
 const MAX_WHEEL_SLICES = 20;
+const WHEEL_SIZE = 500;
+const CENTER = WHEEL_SIZE / 2;
+const OUTER_RADIUS = 240;
+const HUB_RADIUS = 38;
 
-const FULL_WHEEL_ROTATIONS = 6;
-const SIGMA_SPREAD_PER_SLICE = 6;
-const SAFE_EDGE_MARGIN_RATIO = 0.42;
-const MIN_RANDOM_EPSILON = 1e-7;
-
-// Animation & modal timing (ms)
-const SPIN_DURATION_SEC = 4.4;
-const RESULT_HOLD_MS = 1800;
-const MODAL_FADE_MS = 280;
-
-function createSlicePath(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
-  const startRad = (startDeg * Math.PI) / 180;
-  const endRad = (endDeg * Math.PI) / 180;
-
-  const x1 = cx + r * Math.sin(startRad);
-  const y1 = cy - r * Math.cos(startRad);
-  const x2 = cx + r * Math.sin(endRad);
-  const y2 = cy - r * Math.cos(endRad);
-
-  const largeArcFlag = endDeg - startDeg > 180 ? 1 : 0;
-
-  return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+function pickRandomCountries(pool: CountryId[], maxCount: number): CountryId[] {
+  const copy = [...pool];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, maxCount);
 }
 
-function randomNormalSliceOffset(sliceAngle: number): number {
-  const u1 = Math.max(MIN_RANDOM_EPSILON, Math.random());
+function randomSliceOffset(): number {
+  const u1 = Math.max(1e-7, Math.random());
   const u2 = Math.random();
   const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+  return Math.max(-0.38, Math.min(0.38, z * 0.16));
+}
 
-  const stdDev = sliceAngle / SIGMA_SPREAD_PER_SLICE;
-  const maxOffset = sliceAngle * SAFE_EDGE_MARGIN_RATIO;
-  return Math.max(-maxOffset, Math.min(maxOffset, z * stdDev));
+function describeSlicePath(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
+  const startRad = (startDeg * Math.PI) / 180;
+  const endRad = (endDeg * Math.PI) / 180;
+  const x1 = cx + r * Math.cos(startRad);
+  const y1 = cy + r * Math.sin(startRad);
+  const x2 = cx + r * Math.cos(endRad);
+  const y2 = cy + r * Math.sin(endRad);
+  const largeArc = endDeg - startDeg > 180 ? 1 : 0;
+
+  return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+}
+
+function formatRadialLabel(label: string, maxChars = 20): string {
+  return label.length > maxChars ? `${label.slice(0, maxChars - 1).trimEnd()}…` : label;
 }
 
 export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinWheelModalProps) {
@@ -54,199 +55,216 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
   const onlyUndiscovered = useUserStore((state) => state.onlyUndiscovered);
   const setOnlyUndiscovered = useUserStore((state) => state.setOnlyUndiscovered);
 
-  const [rotation, setRotation] = useState(0);
+  const [slices, setSlices] = useState<CountryId[]>([]);
+  const [prevPoolKey, setPrevPoolKey] = useState('');
+  const [rotationDeg, setRotationDeg] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
-  const [pendingWinner, setPendingWinner] = useState<CountryId | null>(null);
-  const [revealedWinner, setRevealedWinner] = useState<CountryId | null>(null);
+  const [landedCountry, setLandedCountry] = useState<CountryId | null>(null);
   const [isClosing, setIsClosing] = useState(false);
 
-  const candidates = useMemo(() => {
+  const spinTimeoutRef = useRef<number | null>(null);
+  const closeTimeoutRef = useRef<number | null>(null);
+
+  const eligiblePool = useMemo(() => {
     if (!homeCountry) return [];
+    const reachable = Object.keys(FLIGHT_ROUTES[homeCountry] ?? {}) as CountryId[];
+    const others = reachable.filter((code) => code !== homeCountry);
 
-    const filtered = ALL_COUNTRIES.filter((code) => {
-      if (code === homeCountry) return false;
-      if (onlyUndiscovered && discoveredCountries.includes(code)) return false;
-      return FLIGHT_ROUTES[homeCountry]?.[code] !== undefined;
-    });
+    if (!onlyUndiscovered) return others;
 
-    return filtered.slice(0, MAX_WHEEL_SLICES);
+    const unvisited = others.filter((code) => !discoveredCountries.includes(code));
+    return unvisited.length > 0 ? unvisited : others;
   }, [homeCountry, discoveredCountries, onlyUndiscovered]);
 
-  if (!isOpen || !homeCountry) return null;
+  const currentPoolKey = isOpen ? `${homeCountry ?? ''}:${onlyUndiscovered}` : '';
+  if (currentPoolKey !== prevPoolKey) {
+    setPrevPoolKey(currentPoolKey);
+    if (isOpen) {
+      setSlices(pickRandomCountries(eligiblePool, MAX_WHEEL_SLICES));
+      setRotationDeg(0);
+      setIsSpinning(false);
+      setLandedCountry(null);
+      setIsClosing(false);
+    } else {
+      setSlices([]);
+    }
+  }
 
-  const sliceCount = candidates.length;
-  const sliceAngle = sliceCount > 0 ? 360 / sliceCount : 360;
+  useEffect(() => {
+    return () => {
+      if (spinTimeoutRef.current) window.clearTimeout(spinTimeoutRef.current);
+      if (closeTimeoutRef.current) window.clearTimeout(closeTimeoutRef.current);
+    };
+  }, []);
+
+  if (!isOpen || !homeCountry || slices.length === 0) return null;
+
+  const sliceCount = slices.length;
+  const sliceAngle = 360 / sliceCount;
 
   const handleSpin = () => {
-    if (isSpinning || sliceCount === 0 || revealedWinner) return;
+    if (isSpinning || landedCountry) return;
 
-    const winningIndex = Math.floor(Math.random() * sliceCount);
-    const winnerCode = candidates[winningIndex];
+    const winnerIndex = Math.floor(Math.random() * sliceCount);
+    const winnerCode = slices[winnerIndex];
 
-    const sliceCenterDeg = (winningIndex + 0.5) * sliceAngle;
-    const landingDeg = sliceCenterDeg + randomNormalSliceOffset(sliceAngle);
+    const sliceCenterDeg = -90 + (winnerIndex + 0.5 + randomSliceOffset()) * sliceAngle;
+    const targetMod = ((-90 - sliceCenterDeg) % 360 + 360) % 360;
+    const currentMod = ((rotationDeg % 360) + 360) % 360;
+    const deltaToTarget = ((targetMod - currentMod) % 360 + 360) % 360;
 
-    const targetOffset = (360 - landingDeg + 360) % 360;
-    const currentMod = ((rotation % 360) + 360) % 360;
-    const delta = (targetOffset - currentMod + 360) % 360;
+    const fullSpins = (5 + Math.floor(Math.random() * 3)) * 360;
+    const nextRotation = rotationDeg + fullSpins + deltaToTarget;
 
-    const fullSpins = FULL_WHEEL_ROTATIONS * 360;
-    setPendingWinner(winnerCode);
     setIsSpinning(true);
-    setRotation((prev) => prev + fullSpins + delta);
+    setRotationDeg(nextRotation);
+
+    spinTimeoutRef.current = window.setTimeout(() => {
+      setIsSpinning(false);
+      setLandedCountry(winnerCode);
+
+      closeTimeoutRef.current = window.setTimeout(() => {
+        setIsClosing(true);
+        window.setTimeout(() => {
+          onDestinationSelected(winnerCode);
+          onClose();
+        }, 260);
+      }, 1800);
+    }, 4200);
   };
 
-  const handleTransitionEnd = () => {
-    if (!isSpinning || !pendingWinner) return;
-
-    setIsSpinning(false);
-    setRevealedWinner(pendingWinner);
-
-    setTimeout(() => {
-      setIsClosing(true);
-      setTimeout(() => {
-        const chosen = pendingWinner;
-        setPendingWinner(null);
-        setRevealedWinner(null);
-        setIsClosing(false);
-        onDestinationSelected(chosen);
-        onClose();
-      }, MODAL_FADE_MS);
-    }, RESULT_HOLD_MS);
-  };
-
-  const handleBackdropClose = () => {
-    if (isSpinning || revealedWinner || isClosing) return;
-    setIsClosing(true);
-    setTimeout(() => {
-      setIsClosing(false);
-      onClose();
-    }, 280);
-  };
-
-  const flightDuration = revealedWinner && homeCountry ? FLIGHT_ROUTES[homeCountry]?.[revealedWinner] : null;
-  const flightDurationMinutes = flightDuration ? flightDuration % 60 : null;
-  const flightDurationHours = flightDuration ? Math.floor(flightDuration / 60) : null;
+  const landedMinutes = landedCountry ? FLIGHT_ROUTES[homeCountry]?.[landedCountry] ?? 0 : 0;
+  const landedHours = Math.floor(landedMinutes / 60);
+  const landedMinsRemainder = landedMinutes % 60;
 
   return (
     <div className={`modal-backdrop ${isClosing ? 'closing' : ''}`}>
       <div className="spin-modal-card" role="dialog" aria-modal="true">
         <div className="spin-modal-header">
-          <h2 className="home-modal-title">{t('SPIN_MODAL_TITLE')}</h2>
+          <h2 style={{ margin: 0, fontSize: '1.35rem' }}>{t('SPIN_MODAL_TITLE')}</h2>
           <button
             type="button"
-            className="back-btn"
-            disabled={isSpinning || Boolean(revealedWinner)}
-            onClick={handleBackdropClose}
+            className="secondary-cancel-btn"
+            disabled={isSpinning || landedCountry !== null}
+            onClick={onClose}
           >
-            {t('BACK_BUTTON')}
+            {t('SPIN_BACK_BUTTON')}
           </button>
         </div>
 
-        <label className="checkbox-row">
+        <label className="spin-filter-row">
           <input
             type="checkbox"
             checked={onlyUndiscovered}
-            disabled={isSpinning || Boolean(revealedWinner)}
+            disabled={isSpinning || landedCountry !== null}
             onChange={(e) => setOnlyUndiscovered(e.target.checked)}
           />
           <span>{t('ONLY_UNDISCOVERED_LABEL')}</span>
         </label>
 
-        {sliceCount === 0 ? (
-          <div style={{ padding: '48px 16px', textAlign: 'center', color: '#94a3b8' }}>
-            {t('NO_COUNTRIES_AVAILABLE')}
-          </div>
-        ) : (
-          <div className="wheel-stage">
-            <div className="wheel-pointer" />
+        <div className="wheel-stage">
+          <div className="wheel-pointer" aria-hidden="true" />
 
-            <svg
-              viewBox="0 0 300 300"
-              className="wheel-svg"
-              onTransitionEnd={handleTransitionEnd}
-              style={{
-                transform: `rotate(${rotation}deg)`,
-                transition: isSpinning
-                  ? `transform ${SPIN_DURATION_SEC}s cubic-bezier(0.35, 0.02, 0.12, 1)`
-                  : 'none',
-              }}
-            >
-              {sliceCount === 1 ? (
-                <g>
-                  <circle cx="150" cy="150" r="146" fill={SLICE_COLORS[0]} />
-                  <text
-                    x="150"
-                    y="75"
-                    fill="#f8fafc"
-                    fontSize="14"
-                    fontWeight="600"
-                    textAnchor="middle"
-                  >
-                    {t(`countries.${candidates[0]}`)}
-                  </text>
-                </g>
-              ) : (
-                candidates.map((code, index) => {
-                  const startDeg = index * sliceAngle;
-                  const endDeg = (index + 1) * sliceAngle;
-                  const midDeg = startDeg + sliceAngle / 2;
-                  const path = createSlicePath(150, 150, 146, startDeg, endDeg);
+          <svg
+            viewBox={`0 0 ${WHEEL_SIZE} ${WHEEL_SIZE}`}
+            className="wheel-svg"
+            style={{
+              transform: `rotate(${rotationDeg}deg)`,
+              transition: isSpinning ? 'transform 4.2s cubic-bezier(0.15, 0.85, 0.2, 1)' : 'none',
+            }}
+          >
+            {slices.map((code, idx) => {
+              const startDeg = -90 + idx * sliceAngle;
+              const endDeg = startDeg + sliceAngle;
+              const midDeg = startDeg + sliceAngle / 2;
+              const normalizedMid = ((midDeg % 360) + 360) % 360;
 
+              const isLeftHalf = normalizedMid > 90 && normalizedMid < 270;
+              const textRotation = isLeftHalf ? midDeg + 180 : midDeg;
+              const textX = isLeftHalf ? -(OUTER_RADIUS - 14) : OUTER_RADIUS - 14;
+              const textAnchor = isLeftHalf ? 'start' : 'end';
+
+              const label = formatRadialLabel(t(`countries.${code}`));
+                if(sliceCount !== 1){
                   return (
                     <g key={code}>
                       <path
-                        d={path}
-                        fill={SLICE_COLORS[index % SLICE_COLORS.length]}
+                        d={describeSlicePath(CENTER, CENTER, OUTER_RADIUS, startDeg, endDeg)}
+                        fill={SLICE_COLORS[idx % SLICE_COLORS.length]}
                         stroke="#0f172a"
-                        strokeWidth="1.5"
+                        strokeWidth="2"
                       />
-                      <g transform={`translate(150, 150) rotate(${midDeg})`}>
+                      <g transform={`translate(${CENTER}, ${CENTER}) rotate(${textRotation})`}>
                         <text
-                          x="0"
-                          y="-92"
+                          x={textX}
+                          y={0}
+                          textAnchor={textAnchor}
+                          dominantBaseline="central"
                           fill="#f8fafc"
-                          fontSize={sliceCount > 12 ? '9.5' : '12'}
+                          fontSize={sliceCount > 14 ? '12.5' : '14'}
                           fontWeight="600"
-                          textAnchor="middle"
-                          dominantBaseline="middle"
+                          style={{ userSelect: 'none' }}
                         >
-                          {t(`countries.${code}`)}
+                          {label}
                         </text>
                       </g>
                     </g>
                   );
-                })
-              )}
+                } else {
+                  return (
+                    <g key={code}>
+                      <circle cx ={CENTER} cy={CENTER} r={OUTER_RADIUS} fill={SLICE_COLORS[idx % SLICE_COLORS.length]} stroke="#0f172a" strokeWidth="2" />
+                      <g transform={`translate(${CENTER}, ${CENTER})`}>
+                        <text 
+                          x={0}
+                          y={0}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill="#f8fafc"
+                          fontSize={sliceCount > 14 ? '12.5' : '14'}
+                          fontWeight="600"
+                          style={{ userSelect: 'none' }}
+                        >
+                          {label}
+                        </text>
+                      </g>
+                    </g>
+                  );
+                }
+              
+            })}
 
-              <circle cx="150" cy="150" r="20" fill="#0f172a" stroke="#38bdf8" strokeWidth="2.5" />
-            </svg>
-
-            {revealedWinner && (
-              <div className="result-overlay-card">
-                <div>
-                  <div className="result-label">{t('PULLED_COUNTRY_LABEL')}</div>
-                  <div className="result-value">{t(`countries.${revealedWinner}`)}</div>
-                </div>
-                <div>
-                  <div className="result-label">{t('FLIGHT_TIME_LABEL')}</div>
-                  <div className="result-time">
-                    {flightDurationHours} {t('HOURS_UNIT')} {flightDurationMinutes} {t('MINUTES_UNIT')}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+            <circle
+              cx={CENTER}
+              cy={CENTER}
+              r={HUB_RADIUS}
+              fill="#0f172a"
+              stroke="#38bdf8"
+              strokeWidth="3"
+            />
+          </svg>
+        </div>
 
         <button
           type="button"
           className="primary-submit-btn"
-          disabled={isSpinning || sliceCount === 0 || Boolean(revealedWinner)}
+          style={{ width: '100%', maxWidth: '280px' }}
+          disabled={isSpinning || landedCountry !== null}
           onClick={handleSpin}
         >
           {t('SPIN_ACTION_BUTTON')}
         </button>
+
+        {landedCountry && (
+          <div className="spin-result-overlay">
+            <div className="result-label">{t('PULLED_COUNTRY_LABEL')}</div>
+            <div className="result-value">{t(`countries.${landedCountry}`)}</div>
+            <div className="result-label">{t('FLIGHT_TIME_LABEL')}</div>
+            <div className="result-time">
+              {landedHours} {t('HOURS_UNIT')} {landedMinsRemainder} {t('MINUTES_UNIT')}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

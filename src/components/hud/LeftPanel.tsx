@@ -25,7 +25,7 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
   const radioVolume = useUserStore((state) => state.radioVolume);
   const cabinVolume = useUserStore((state) => state.cabinVolume);
   const radioStreamUrl = useUserStore((state) => state.radioStreamUrl);
-  
+
   const toggleRadio = useUserStore((state) => state.toggleRadio);
   const toggleCabin = useUserStore((state) => state.toggleCabin);
   const setRadioVolume = useUserStore((state) => state.setRadioVolume);
@@ -36,17 +36,21 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
 
+  const locale = i18n.resolvedLanguage || i18n.language;
+
   const discoveredList = useMemo(() => {
     return [...discoveredCountries].sort((a, b) =>
-      t(`countries.${a}`).localeCompare(t(`countries.${b}`))
+      t(`countries.${a}`).localeCompare(t(`countries.${b}`), locale, { sensitivity: 'base' })
     );
-  }, [discoveredCountries, t]);
+  }, [discoveredCountries, t, locale]);
 
   const undiscoveredList = useMemo(() => {
     return ALL_COUNTRIES.filter(
       (code) => code !== homeCountry && !discoveredCountries.includes(code)
-    ).sort((a, b) => t(`countries.${a}`).localeCompare(t(`countries.${b}`)));
-  }, [homeCountry, discoveredCountries, t]);
+    ).sort((a, b) =>
+      t(`countries.${a}`).localeCompare(t(`countries.${b}`), locale, { sensitivity: 'base' })
+    );
+  }, [homeCountry, discoveredCountries, t, locale]);
 
   const handleTogglePanel = () => {
     if (isOpen && isOptionsOpen) {
@@ -79,9 +83,11 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
 
   return (
     <aside className={`left-panel ${isOpen ? '' : 'closed'}`}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{t('MAIN_TITLE')}</h2>
         <select
+          className="modern-select compact"
+          aria-label={t('LANGUAGE_SELECT_LABEL')}
           value={i18n.resolvedLanguage}
           onChange={(e) => i18n.changeLanguage(e.target.value)}
         >
@@ -164,101 +170,101 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
         <img src={gearIcon} alt={t('OPTIONS_TITLE')} />
       </button>
 
-        <div className="audio-toggle-row">
-          <button
-            type="button"
-            className={`audio-toggle-btn ${radioEnabled ? 'active' : ''}`}
-            onClick={toggleRadio}
-          >
-            <span className="audio-dot" />
-            <span>{t('RADIO_TOGGLE_LABEL')}</span>
-          </button>
+      <div className="audio-toggle-row">
+        <button
+          type="button"
+          className={`audio-toggle-btn ${radioEnabled ? 'active' : ''}`}
+          onClick={toggleRadio}
+        >
+          <span className="audio-dot" />
+          <span>{t('RADIO_TOGGLE_LABEL')}</span>
+        </button>
 
-          <button
-            type="button"
-            className={`audio-toggle-btn ${cabinEnabled ? 'active' : ''}`}
-            onClick={toggleCabin}
-          >
-            <span className="audio-dot" />
-            <span>{t('CABIN_TOGGLE_LABEL')}</span>
-          </button>
+        <button
+          type="button"
+          className={`audio-toggle-btn ${cabinEnabled ? 'active' : ''}`}
+          onClick={toggleCabin}
+        >
+          <span className="audio-dot" />
+          <span>{t('CABIN_TOGGLE_LABEL')}</span>
+        </button>
       </div>
 
-        <div className={`options-flyout ${isOptionsOpen ? 'open' : ''}`}>
-  <h3 className="options-flyout-title">{t('OPTIONS_TITLE')}</h3>
-          
-    <div className="options-control-group">
-      <div className="options-control-label">
-        <span>{t('RADIO_VOLUME_LABEL')}</span>
-        <span>{Math.round(radioVolume * 100)}%</span>
-      </div>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={radioVolume}
-        onChange={(e) => setRadioVolume(Number(e.target.value))}
-        className="options-slider"
-      />
-    </div>
-          
-    <div className="options-control-group">
-      <div className="options-control-label">
-        <span>{t('CABIN_VOLUME_LABEL')}</span>
-        <span>{Math.round(cabinVolume * 100)}%</span>
-      </div>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={cabinVolume}
-        onChange={(e) => setCabinVolume(Number(e.target.value))}
-        className="options-slider"
-      />
-    </div>
-          
-    <div className="options-control-group">
-      <label htmlFor="radio-stream-url" className="options-control-label">
-        <span>{t('RADIO_STREAM_URL_LABEL')}</span>
-      </label>
-      <input
-        id="radio-stream-url"
-        type="url"
-        value={radioStreamUrl}
-        onChange={(e) => setRadioStreamUrl(e.target.value)}
-        placeholder={DEFAULT_RADIO_STREAM_URL}
-        className="options-url-input"
-      />
-    </div>
-          
-    <hr className="options-divider" />
+      <div className={`options-flyout ${isOptionsOpen ? 'open' : ''}`}>
+        <h3 className="options-flyout-title">{t('OPTIONS_TITLE')}</h3>
 
-          <button
-            type="button"
-            className="danger-btn"
-            onClick={handleEraseData}
-          >
-            {confirmErase ? t('ERASE_DATA_CONFIRM') : t('ERASE_DATA_BUTTON')}
-          </button>
-
-          {confirmErase && (
-            <button
-              type="button"
-              className="secondary-cancel-btn"
-              onClick={() => setConfirmErase(false)}
-            >
-              {t('ERASE_DATA_CANCEL')}
-            </button>
-          )}
+        <div className="options-control-group">
+          <div className="options-control-label">
+            <span>{t('RADIO_VOLUME_LABEL')}</span>
+            <span>{Math.round(radioVolume * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={radioVolume}
+            onChange={(e) => setRadioVolume(Number(e.target.value))}
+            className="options-slider"
+          />
         </div>
+
+        <div className="options-control-group">
+          <div className="options-control-label">
+            <span>{t('CABIN_VOLUME_LABEL')}</span>
+            <span>{Math.round(cabinVolume * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={cabinVolume}
+            onChange={(e) => setCabinVolume(Number(e.target.value))}
+            className="options-slider"
+          />
+        </div>
+
+        <div className="options-control-group">
+          <label htmlFor="radio-stream-url" className="options-control-label">
+            <span>{t('RADIO_STREAM_URL_LABEL')}</span>
+          </label>
+          <input
+            id="radio-stream-url"
+            type="url"
+            value={radioStreamUrl}
+            onChange={(e) => setRadioStreamUrl(e.target.value)}
+            placeholder={DEFAULT_RADIO_STREAM_URL}
+            className="options-url-input"
+          />
+        </div>
+
+        <hr className="options-divider" />
+
+        <button
+          type="button"
+          className="danger-btn"
+          onClick={handleEraseData}
+        >
+          {confirmErase ? t('ERASE_DATA_CONFIRM') : t('ERASE_DATA_BUTTON')}
+        </button>
+
+        {confirmErase && (
+          <button
+            type="button"
+            className="secondary-cancel-btn"
+            onClick={() => setConfirmErase(false)}
+          >
+            {t('ERASE_DATA_CANCEL')}
+          </button>
+        )}
+      </div>
 
       <button
         type="button"
         className="left-panel-toggle"
         onClick={handleTogglePanel}
-        aria-label={isOpen ? 'Close left panel' : 'Open left panel'}
+        aria-label={isOpen ? t('CLOSE_LEFT_PANEL_BUTTON') : t('OPEN_LEFT_PANEL_BUTTON')}
       >
         {isOpen ? '‹' : '›'}
       </button>

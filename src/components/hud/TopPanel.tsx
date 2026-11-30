@@ -18,6 +18,8 @@ export function TopPanel() {
   const [isOpen, setIsOpen] = useState(true);
   const [prevHasFlight, setPrevHasFlight] = useState(false);
 
+  const TIMER_TICK_MS = 200;
+
   const activeFlight = useUserStore((state) => state.activeFlight);
   const debugSpeedMultiplier = useUserStore((state) => state.debugSpeedMultiplier);
   const tickFlight = useUserStore((state) => state.tickFlight);
@@ -38,7 +40,7 @@ export function TopPanel() {
       if (e.code !== 'Space') return;
 
       const target = e.target as HTMLElement | null;
-      if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      if( target?.closest('input, select, textarea, button, [role="dialog"]') || document.querySelector('[role="dialog"]') )return;
 
       if (useUserStore.getState().activeFlight) {
         e.preventDefault();
@@ -54,17 +56,15 @@ export function TopPanel() {
     if (!hasActiveFlight || isFlightPaused) return;
 
     let lastFrameTime = performance.now();
-    let frameId: number;
 
-    const step = (now: number) => {
+    const intervalId = window.setInterval(() => {
+      const now = performance.now();
       const deltaMs = (now - lastFrameTime) * debugSpeedMultiplier;
       lastFrameTime = now;
       tickFlight(deltaMs);
-      frameId = requestAnimationFrame(step);
-    };
+    }, TIMER_TICK_MS);
 
-    frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
+    return () => clearInterval(intervalId);
   }, [hasActiveFlight, isFlightPaused, debugSpeedMultiplier, tickFlight]);
 
   return (
@@ -90,7 +90,7 @@ export function TopPanel() {
         type="button"
         className="top-panel-toggle"
         onClick={() => setIsOpen((prev) => !prev)}
-        aria-label={isOpen ? 'Hide top panel' : 'Show top panel'}
+        aria-label={isOpen ? t('CLOSE_TOP_PANEL_BUTTON') : t('OPEN_TOP_PANEL_BUTTON')}
       >
         {isOpen ? '▴' : '▾'}
       </button>

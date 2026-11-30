@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CAPITAL_COORDS, type CountryId } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
@@ -6,26 +6,34 @@ import { useUserStore } from '../../store/useUserStore.ts';
 const AVAILABLE_COUNTRIES = Object.keys(CAPITAL_COORDS) as CountryId[];
 
 export function HomeCountryModal() {
-    const { t } = useTranslation();
-    const homeCountry = useUserStore((state) => state.homeCountry);
-    const setHomeCountry = useUserStore((state) => state.setHomeCountry);
+  const { t, i18n } = useTranslation();
+  const homeCountry = useUserStore((state) => state.homeCountry);
+  const setHomeCountry = useUserStore((state) => state.setHomeCountry);
 
-    const [selected, setSelected] = useState<CountryId | ''>('');
-    const [isClosing, setIsClosing] = useState(false);
+  const [selected, setSelected] = useState<CountryId | ''>('');
+  const [isClosing, setIsClosing] = useState(false);
 
-    if(homeCountry !== null) return null;
+  const locale = i18n.resolvedLanguage || i18n.language;
 
-    const handleConfirm = () => {
-        if (!selected || isClosing) return;
-        setIsClosing(true);
+  const sortedCountries = useMemo(() => {
+    return [...AVAILABLE_COUNTRIES].sort((a, b) =>
+      t(`countries.${a}`).localeCompare(t(`countries.${b}`), locale, { sensitivity: 'base' })
+    );
+  }, [t, locale]);
 
-        setTimeout(() => {
-            setHomeCountry(selected);
-        }, 280);
-    };
+  if (homeCountry !== null) return null;
 
-    return (
-        <div className={`modal-backdrop ${isClosing ? 'closing' : ''}`}>
+  const handleConfirm = () => {
+    if (!selected || isClosing) return;
+    setIsClosing(true);
+
+    setTimeout(() => {
+      setHomeCountry(selected);
+    }, 280);
+  };
+
+  return (
+    <div className={`modal-backdrop ${isClosing ? 'closing' : ''}`}>
       <div className="home-modal-card" role="dialog" aria-modal="true">
         <div>
           <h2 className="home-modal-title">{t('SELECT_HOME_TITLE')}</h2>
@@ -38,11 +46,12 @@ export function HomeCountryModal() {
           className="modern-select"
           value={selected}
           onChange={(e) => setSelected(e.target.value as CountryId)}
+          aria-label={t('SELECT_HOME_TITLE')}
         >
           <option value="" disabled>
             {t('SELECT_HOME_PLACEHOLDER')}
           </option>
-          {AVAILABLE_COUNTRIES.map((code) => (
+          {sortedCountries.map((code) => (
             <option key={code} value={code}>
               {t(`countries.${code}`)} ({code})
             </option>
@@ -61,4 +70,3 @@ export function HomeCountryModal() {
     </div>
   );
 }
-

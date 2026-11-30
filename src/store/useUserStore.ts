@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import i18n from '../i18n.ts';
+// import i18n from '../i18n.ts';
 import { FLIGHT_ROUTES, type CountryId } from '../data/worldData.ts';
 import { DEFAULT_RADIO_STREAM_URL, soundEngine } from '../audio/soundEngine.ts';
 
@@ -94,37 +94,6 @@ export const useUserStore = create<UserProgressState>()(
         });
       },
 
-      tickFlight: (deltaMs) =>
-        set((state) => {
-          const flight = state.activeFlight;
-          if (!flight || flight.isPaused || deltaMs <= 0) return state;
-
-          const nextElapsed = flight.elapsedMs + deltaMs;
-
-          if (nextElapsed >= flight.totalDurationMs) {
-            const updatedDiscovered = state.discoveredCountries.includes(flight.destination)
-              ? state.discoveredCountries
-              : [...state.discoveredCountries, flight.destination];
-
-            return {
-              discoveredCountries: updatedDiscovered,
-              flightsTaken: state.flightsTaken + 1,
-              activeFlight: null,
-              lastCompletedFlight: {
-                destination: flight.destination,
-                durationMinutes: Math.round(flight.totalDurationMs / 60000),
-              },
-            };
-          }
-
-          return {
-            activeFlight: {
-              ...flight,
-              elapsedMs: nextElapsed,
-            },
-          };
-        }),
-
       toggleFlightPause: () =>
         set((state) => {
           if (!state.activeFlight) return state;
@@ -136,6 +105,25 @@ export const useUserStore = create<UserProgressState>()(
           };
         }),
 
+      tickFlight: (deltaMs) => {
+          const flight = get().activeFlight;
+          if (!flight || flight.isPaused || deltaMs <= 0) return;
+
+          const nextElapsed = flight.elapsedMs + deltaMs;
+          
+          if (nextElapsed >= flight.totalDurationMs) {
+            get().completeFlight();
+            return;
+          }
+            set({
+              activeFlight: {
+                ...flight,
+                elapsedMs: nextElapsed,
+              },
+            });
+            return;
+          },
+
       completeFlight: () =>
         set((state) => {
           const flight = state.activeFlight;
@@ -145,15 +133,13 @@ export const useUserStore = create<UserProgressState>()(
             ? state.discoveredCountries
             : [...state.discoveredCountries, flight.destination];
 
-          return {
-            discoveredCountries: updatedDiscovered,
+          return {discoveredCountries: updatedDiscovered,
             flightsTaken: state.flightsTaken + 1,
             activeFlight: null,
             lastCompletedFlight: {
               destination: flight.destination,
               durationMinutes: Math.round(flight.totalDurationMs / 60000),
-            },
-          };
+            },};
         }),
 
       cancelFlight: () => set({ activeFlight: null }),
@@ -169,11 +155,12 @@ export const useUserStore = create<UserProgressState>()(
         const { radioEnabled, radioVolume, radioStreamUrl } = get();
         const next = !radioEnabled;
         set({ radioEnabled: next });
-        void soundEngine.syncRadio(next, radioVolume, radioStreamUrl).then((playing) => {
-          if (!playing) {
-            set({ radioEnabled: false });
-          }
-        });
+          void soundEngine.syncRadio(next, radioVolume, radioStreamUrl).then((playing) => {
+            if (!playing && get().radioStreamUrl === radioStreamUrl && get().radioEnabled === next) {
+              set({ radioEnabled: false });
+            }
+          });
+        
       },
 
       toggleCabin: () => {
@@ -224,8 +211,10 @@ export const useUserStore = create<UserProgressState>()(
         });
         localStorage.removeItem('fly-it-user-progress');
 
-        localStorage.removeItem('i18nextLng');
-        i18n.changeLanguage('en');
+        // Used to force remove current language and either reset to deafult browser language
+        // or get english - as of this moment, i believe that keeping the current language is the corret behavior
+        // localStorage.removeItem('i18nextLng');
+        // i18n.changeLanguage('en');
         
         window.location.reload();
       },
