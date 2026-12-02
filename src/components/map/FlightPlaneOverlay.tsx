@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react';
-import planeImg from '../../assets/Plane_icon.png';
+import { useTransformEffect } from 'react-zoom-pan-pinch';
 import { CAPITAL_COORDS } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
-import { useTransformEffect } from 'react-zoom-pan-pinch';
+import planeImg from '../../assets/Plane_icon.png';
 
 interface FlightPlaneOverlayProps {
   svgRef: RefObject<SVGSVGElement | null>;

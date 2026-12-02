@@ -7,31 +7,17 @@ class SoundEngine {
   private audioCtx: AudioContext | null = null;
   private cabinMasterGain: GainNode | null = null;
   private isCabinRunning = false;
-
   private suspendTimeout: number | null = null;
-
-  private ensureAudioElement(url: string): HTMLAudioElement {
-    if (!this.audioEl) {
-      this.audioEl = new Audio();
-      this.audioEl.preload = 'none';
-    }
-
-    if (this.currentUrl !== url) {
-      this.audioEl.src = url;
-      this.currentUrl = url;
-      this.audioEl.load();
-    }
-    return this.audioEl;
-  }
 
   public async syncRadio(enabled: boolean, volume: number, url: string): Promise<boolean> {
     const clampedVolume = Math.min(1, Math.max(0, volume));
+
     if (!enabled) {
-      if (this.audioEl) { 
-        if (!this.audioEl.paused) this.audioEl.pause();      
+      if (this.audioEl) {
+        if (!this.audioEl.paused) this.audioEl.pause();
         this.audioEl.removeAttribute('src');
         this.audioEl.load();
-    }
+      }
       this.currentUrl = '';
       return false;
     }
@@ -50,6 +36,76 @@ class SoundEngine {
       this.currentUrl = '';
       return false;
     }
+  }
+
+  public async syncCabin(enabled: boolean, volume: number): Promise<void> {
+    if (!enabled && !this.audioCtx) return;
+
+    this.initCabinGraph();
+    if (!this.audioCtx || !this.cabinMasterGain) return;
+
+    if (enabled) {
+      if (this.audioCtx.state === 'suspended') {
+        await this.audioCtx.resume();
+      }
+      this.isCabinRunning = true;
+      const targetGain = Math.min(1, Math.max(0, volume)) * 0.65;
+      this.cabinMasterGain.gain
+        .cancelScheduledValues(this.audioCtx.currentTime)
+        .setTargetAtTime(targetGain, this.audioCtx.currentTime, 0.25);
+
+      if (this.suspendTimeout !== null) {
+        window.clearTimeout(this.suspendTimeout);
+        this.suspendTimeout = null;
+      }
+    } else if (this.isCabinRunning) {
+      this.isCabinRunning = false;
+      this.cabinMasterGain.gain
+        .cancelScheduledValues(this.audioCtx.currentTime)
+        .setTargetAtTime(0, this.audioCtx.currentTime, 0.2);
+
+      this.suspendTimeout = window.setTimeout(() => {
+        if (!this.isCabinRunning && this.audioCtx?.state === 'running') {
+          void this.audioCtx.suspend();
+        }
+      }, 650);
+    }
+  }
+
+  public stopAll(): void {
+    if (this.audioEl) {
+      this.audioEl.pause();
+      this.audioEl.removeAttribute('src');
+      this.audioEl.load();
+      this.currentUrl = '';
+    }
+
+    if (this.suspendTimeout !== null) {
+      window.clearTimeout(this.suspendTimeout);
+      this.suspendTimeout = null;
+    }
+
+    if (this.audioCtx && this.cabinMasterGain) {
+      this.isCabinRunning = false;
+      this.cabinMasterGain.gain
+        .cancelScheduledValues(this.audioCtx.currentTime)
+        .setTargetAtTime(0, this.audioCtx.currentTime, 0.05);
+    }
+  }
+
+  private ensureAudioElement(url: string): HTMLAudioElement {
+    if (!this.audioEl) {
+      this.audioEl = new Audio();
+      this.audioEl.preload = 'none';
+    }
+
+    if (this.currentUrl !== url) {
+      this.audioEl.src = url;
+      this.currentUrl = url;
+      this.audioEl.load();
+    }
+
+    return this.audioEl;
   }
 
   private initCabinGraph(): void {
@@ -127,48 +183,6 @@ class SoundEngine {
     oscLow.start();
     oscHarmonic.start();
     lfo.start();
-  }
-
-  public async syncCabin(enabled: boolean, volume: number): Promise<void> {
-    if (!enabled && !this.audioCtx) return;
-
-    this.initCabinGraph();
-    if (!this.audioCtx || !this.cabinMasterGain) return;
-
-    if (enabled) {
-      if (this.audioCtx.state === 'suspended') {
-        await this.audioCtx.resume();
-      }
-      this.isCabinRunning = true;
-      const targetGain = Math.min(1, Math.max(0, volume)) * 0.65;
-      this.cabinMasterGain.gain.cancelScheduledValues(this.audioCtx.currentTime).setTargetAtTime(targetGain, this.audioCtx.currentTime, 0.25);
-      if (this.suspendTimeout !== null) {
-        clearTimeout(this.suspendTimeout);
-        this.suspendTimeout = null;
-      }
-    } else if (this.isCabinRunning) {
-      this.isCabinRunning = false;
-      this.cabinMasterGain.gain.cancelScheduledValues(this.audioCtx.currentTime).setTargetAtTime(0, this.audioCtx.currentTime, 0.2);
-      this.suspendTimeout = window.setTimeout(() => {
-        if (!this.isCabinRunning && this.audioCtx?.state === 'running') {
-          this.audioCtx.suspend();
-        }
-      }, 650);
-    }
-  }
-
-  public stopAll(): void {
-    if (this.audioEl) {
-      this.audioEl.pause();
-      // this.audioEl.src = '';
-      this.audioEl.removeAttribute('src');
-      this.audioEl.load();
-      this.currentUrl = '';
-    }
-    if (this.audioCtx && this.cabinMasterGain) {
-      this.isCabinRunning = false;
-      this.cabinMasterGain.gain.cancelScheduledValues(this.audioCtx.currentTime).setTargetAtTime(0, this.audioCtx.currentTime, 0.05);
-    }
   }
 }
 

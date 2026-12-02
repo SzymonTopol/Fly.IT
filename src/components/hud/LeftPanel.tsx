@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DEFAULT_RADIO_STREAM_URL } from '../../audio/soundEngine.ts';
 import { CAPITAL_COORDS, type CountryId } from '../../data/worldData.ts';
 import { SUPPORTED_LANGUAGES } from '../../i18n.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import gearIcon from '../../assets/Gear_icon.png';
-import { DEFAULT_RADIO_STREAM_URL } from '../../audio/soundEngine.ts';
 
 interface LeftPanelProps {
   onOpenSpinWheel: () => void;
@@ -14,18 +14,18 @@ const ALL_COUNTRIES = Object.keys(CAPITAL_COORDS) as CountryId[];
 
 export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
   const { t, i18n } = useTranslation();
+
   const homeCountry = useUserStore((state) => state.homeCountry);
   const discoveredCountries = useUserStore((state) => state.discoveredCountries);
   const flightsTaken = useUserStore((state) => state.flightsTaken);
-  const activeFlight = useUserStore((state) => state.activeFlight);
-  const resetProgress = useUserStore((state) => state.resetProgress);
-
+  const hasActiveFlight = useUserStore((state) => state.activeFlight !== null);
   const radioEnabled = useUserStore((state) => state.radioEnabled);
   const cabinEnabled = useUserStore((state) => state.cabinEnabled);
   const radioVolume = useUserStore((state) => state.radioVolume);
   const cabinVolume = useUserStore((state) => state.cabinVolume);
   const radioStreamUrl = useUserStore((state) => state.radioStreamUrl);
 
+  const resetProgress = useUserStore((state) => state.resetProgress);
   const toggleRadio = useUserStore((state) => state.toggleRadio);
   const toggleCabin = useUserStore((state) => state.toggleCabin);
   const setRadioVolume = useUserStore((state) => state.setRadioVolume);
@@ -116,7 +116,7 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
       <button
         type="button"
         className="primary-submit-btn"
-        disabled={!homeCountry || activeFlight !== null}
+        disabled={!homeCountry || hasActiveFlight}
         onClick={onOpenSpinWheel}
       >
         {t('SPIN_OPEN_BUTTON')}
@@ -161,34 +161,36 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
       </div>
 
       <div className="left-panel-footer">
-      <div className="audio-toggle-row">
-        <button
-          type="button"
-          className={`audio-toggle-btn ${radioEnabled ? 'active' : ''}`}
-          onClick={toggleRadio}
-        >
-          <span className="audio-dot" />
-          <span>{t('RADIO_TOGGLE_LABEL')}</span>
-        </button>
+        <div className="audio-toggle-row">
+          <button
+            type="button"
+            className={`audio-toggle-btn ${radioEnabled ? 'active' : ''}`}
+            onClick={toggleRadio}
+          >
+            <span className="audio-dot" />
+            <span>{t('RADIO_TOGGLE_LABEL')}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`audio-toggle-btn ${cabinEnabled ? 'active' : ''}`}
+            onClick={toggleCabin}
+          >
+            <span className="audio-dot" />
+            <span>{t('CABIN_TOGGLE_LABEL')}</span>
+          </button>
+        </div>
 
         <button
           type="button"
-          className={`audio-toggle-btn ${cabinEnabled ? 'active' : ''}`}
-          onClick={toggleCabin}
+          className={`left-panel-options-btn ${isOptionsOpen ? 'active' : ''}`}
+          onClick={handleToggleOptions}
+          aria-label={t('OPTIONS_TITLE')}
+          title={t('OPTIONS_TITLE')}
         >
-          <span className="audio-dot" />
-          <span>{t('CABIN_TOGGLE_LABEL')}</span>
+          <img src={gearIcon} alt={t('OPTIONS_TITLE')} />
         </button>
       </div>
-      <button
-        type="button"
-        className={`left-panel-options-btn ${isOptionsOpen ? 'active' : ''}`}
-        onClick={handleToggleOptions}
-        aria-label={t('OPTIONS_TITLE')}
-        title={t('OPTIONS_TITLE')}
-      >
-        <img src={gearIcon} alt={t('OPTIONS_TITLE')} />
-      </button>
 
       <div className={`options-flyout ${isOptionsOpen ? 'open' : ''}`}>
         <h3 className="options-flyout-title">{t('OPTIONS_TITLE')}</h3>
@@ -268,9 +270,6 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
       >
         {isOpen ? '‹' : '›'}
       </button>
-      </div>
-
-      
     </aside>
   );
 }

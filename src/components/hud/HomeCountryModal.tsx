@@ -37,9 +37,7 @@ export function HomeCountryModal() {
       <div className="home-modal-card" role="dialog" aria-modal="true">
         <div>
           <h2 className="home-modal-title">{t('SELECT_HOME_TITLE')}</h2>
-          <p className="home-modal-subtitle" style={{ marginTop: 6 }}>
-            {t('SELECT_HOME_SUBTITLE')}
-          </p>
+          <p className="home-modal-subtitle">{t('SELECT_HOME_SUBTITLE')}</p>
         </div>
 
         <select

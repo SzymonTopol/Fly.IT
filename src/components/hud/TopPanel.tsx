@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUserStore } from '../../store/useUserStore.ts';
 
+const TIMER_TICK_MS = 200;
+
 function formatFlightClock(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -15,15 +17,14 @@ function formatFlightClock(ms: number): string {
 
 export function TopPanel() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(true);
-  const [prevHasFlight, setPrevHasFlight] = useState(false);
-
-  const TIMER_TICK_MS = 200;
 
   const activeFlight = useUserStore((state) => state.activeFlight);
   const debugSpeedMultiplier = useUserStore((state) => state.debugSpeedMultiplier);
   const tickFlight = useUserStore((state) => state.tickFlight);
   const toggleFlightPause = useUserStore((state) => state.toggleFlightPause);
+
+  const [isOpen, setIsOpen] = useState(true);
+  const [prevHasFlight, setPrevHasFlight] = useState(false);
 
   const hasActiveFlight = activeFlight !== null;
   const isFlightPaused = activeFlight?.isPaused ?? true;
@@ -40,7 +41,9 @@ export function TopPanel() {
       if (e.code !== 'Space') return;
 
       const target = e.target as HTMLElement | null;
-      if( target?.closest('input, select, textarea, button, [role="dialog"]') || document.querySelector('[role="dialog"]') )return;
+      if (target?.closest('input, select, textarea, button') || document.querySelector('[role="dialog"]')) {
+        return;
+      }
 
       if (useUserStore.getState().activeFlight) {
         e.preventDefault();
@@ -77,7 +80,8 @@ export function TopPanel() {
             <span className="flight-destination">{t(`countries.${activeFlight.destination}`)}</span>
           </div>
           <div className="flight-timer-row">
-            {formatFlightClock(activeFlight.elapsedMs)}/{formatFlightClock(activeFlight.totalDurationMs)}
+            {formatFlightClock(activeFlight.elapsedMs)}/
+            {formatFlightClock(activeFlight.totalDurationMs)}
           </div>
         </div>
       ) : (

@@ -9,7 +9,7 @@ interface DiscoveredMapHighlightProps {
 const ALL_COUNTRIES = Object.keys(CAPITAL_COORDS) as CountryId[];
 
 const DISCOVERED_COUNTRY_FILL = '#0284c7';
-const HOME_COUNTRY_FILL = '#0d9488';      
+const HOME_COUNTRY_FILL = '#0d9488';
 
 function extractOuterPerimeter(d: string): string {
   const secondMoveIndex = d.indexOf('M', 1);
@@ -17,12 +17,14 @@ function extractOuterPerimeter(d: string): string {
 }
 
 export function DiscoveredMapHighlight({ svgRef }: DiscoveredMapHighlightProps) {
-  const discoveredCountries = useUserStore((state) => state.discoveredCountries);
   const homeCountry = useUserStore((state) => state.homeCountry);
+  const discoveredCountries = useUserStore((state) => state.discoveredCountries);
 
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
+
+    const discoveredSet = new Set(discoveredCountries);
 
     ALL_COUNTRIES.forEach((code) => {
       const countryGroup = svg.querySelector<SVGGElement>(`#${code}`);
@@ -31,7 +33,7 @@ export function DiscoveredMapHighlight({ svgRef }: DiscoveredMapHighlightProps) 
       const fillLayerId = `${code}_F`;
       let fillGroup = svg.querySelector<SVGGElement>(`#${fillLayerId}`);
 
-      const isDiscovered = discoveredCountries.includes(code);
+      const isDiscovered = discoveredSet.has(code);
       const isHome = code === homeCountry;
 
       if (!isDiscovered && !isHome) {

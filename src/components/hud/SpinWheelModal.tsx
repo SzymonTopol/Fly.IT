@@ -50,6 +50,7 @@ function formatRadialLabel(label: string, maxChars = 20): string {
 
 export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinWheelModalProps) {
   const { t } = useTranslation();
+
   const homeCountry = useUserStore((state) => state.homeCountry);
   const discoveredCountries = useUserStore((state) => state.discoveredCountries);
   const onlyUndiscovered = useUserStore((state) => state.onlyUndiscovered);
@@ -185,53 +186,60 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
               const textAnchor = isLeftHalf ? 'start' : 'end';
 
               const label = formatRadialLabel(t(`countries.${code}`));
-                if(sliceCount !== 1){
-                  return (
-                    <g key={code}>
-                      <path
-                        d={describeSlicePath(CENTER, CENTER, OUTER_RADIUS, startDeg, endDeg)}
-                        fill={SLICE_COLORS[idx % SLICE_COLORS.length]}
-                        stroke="#0f172a"
-                        strokeWidth="2"
-                      />
-                      <g transform={`translate(${CENTER}, ${CENTER}) rotate(${textRotation})`}>
-                        <text
-                          x={textX}
-                          y={0}
-                          textAnchor={textAnchor}
-                          dominantBaseline="central"
-                          fill="#f8fafc"
-                          fontSize={sliceCount > 14 ? '12.5' : '14'}
-                          fontWeight="600"
-                          style={{ userSelect: 'none' }}
-                        >
-                          {label}
-                        </text>
-                      </g>
+
+              if (sliceCount !== 1) {
+                return (
+                  <g key={code}>
+                    <path
+                      d={describeSlicePath(CENTER, CENTER, OUTER_RADIUS, startDeg, endDeg)}
+                      fill={SLICE_COLORS[idx % SLICE_COLORS.length]}
+                      stroke="#0f172a"
+                      strokeWidth="2"
+                    />
+                    <g transform={`translate(${CENTER}, ${CENTER}) rotate(${textRotation})`}>
+                      <text
+                        x={textX}
+                        y={0}
+                        textAnchor={textAnchor}
+                        dominantBaseline="central"
+                        fill="#f8fafc"
+                        fontSize={sliceCount > 14 ? '12.5' : '14'}
+                        fontWeight="600"
+                        style={{ userSelect: 'none' }}
+                      >
+                        {label}
+                      </text>
                     </g>
-                  );
-                } else {
-                  return (
-                    <g key={code}>
-                      <circle cx ={CENTER} cy={CENTER} r={OUTER_RADIUS} fill={SLICE_COLORS[idx % SLICE_COLORS.length]} stroke="#0f172a" strokeWidth="2" />
-                      <g transform={`translate(${CENTER}, ${CENTER})`}>
-                        <text 
-                          x={0}
-                          y={-OUTER_RADIUS * 0.55}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          fill="#f8fafc"
-                          fontSize={sliceCount > 14 ? '12.5' : '14'}
-                          fontWeight="600"
-                          style={{ userSelect: 'none' }}
-                        >
-                          {label}
-                        </text>
-                      </g>
-                    </g>
-                  );
-                }
-              
+                  </g>
+                );
+              }
+
+              return (
+                <g key={code}>
+                  <circle
+                    cx={CENTER}
+                    cy={CENTER}
+                    r={OUTER_RADIUS}
+                    fill={SLICE_COLORS[idx % SLICE_COLORS.length]}
+                    stroke="#0f172a"
+                    strokeWidth="2"
+                  />
+                  <g transform={`translate(${CENTER}, ${CENTER})`}>
+                    <text
+                      x={0}
+                      y={-OUTER_RADIUS * 0.55}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#f8fafc"
+                      fontSize="14"
+                      fontWeight="600"
+                      style={{ userSelect: 'none' }}
+                    >
+                      {label}
+                    </text>
+                  </g>
+                </g>
+              );
             })}
 
             <circle

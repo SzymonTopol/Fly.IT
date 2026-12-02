@@ -14,10 +14,6 @@ interface DebugOverlayProps {
 const COUNTRY_IDS = Object.keys(CAPITAL_COORDS) as CountryId[];
 
 export function DebugOverlay({ svgRef }: DebugOverlayProps) {
-  const [cursorCoords, setCursorCoords] = useState<SvgCoords | null>(null);
-  const [lastCopied, setLastCopied] = useState<SvgCoords | null>(null);
-  const [debugDest, setDebugDest] = useState<CountryId | ''>('');
-
   const homeCountry = useUserStore((state) => state.homeCountry);
   const discoveredCountries = useUserStore((state) => state.discoveredCountries);
   const activeFlight = useUserStore((state) => state.activeFlight);
@@ -29,6 +25,10 @@ export function DebugOverlay({ svgRef }: DebugOverlayProps) {
   const completeFlight = useUserStore((state) => state.completeFlight);
   const cancelFlight = useUserStore((state) => state.cancelFlight);
   const toggleDebugSpeedup = useUserStore((state) => state.toggleDebugSpeedup);
+
+  const [cursorCoords, setCursorCoords] = useState<SvgCoords | null>(null);
+  const [lastCopied, setLastCopied] = useState<SvgCoords | null>(null);
+  const [debugDest, setDebugDest] = useState<CountryId | ''>('');
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -102,7 +102,15 @@ export function DebugOverlay({ svgRef }: DebugOverlayProps) {
         Shift + Click capital to copy {lastCopied ? `(Last: ${lastCopied.x}, ${lastCopied.y})` : ''}
       </div>
 
-      <div style={{ borderTop: '1px solid #334155', paddingTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div
+        style={{
+          borderTop: '1px solid #334155',
+          paddingTop: 8,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
         <label htmlFor="debug-home-select">Home:</label>
         <select
           id="debug-home-select"
