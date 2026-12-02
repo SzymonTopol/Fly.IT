@@ -125,7 +125,7 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
 
       closeTimeoutRef.current = window.setTimeout(() => {
         setIsClosing(true);
-        window.setTimeout(() => {
+        closeTimeoutRef.current = window.setTimeout(() => {
           onDestinationSelected(winnerCode);
           onClose();
         }, 260);
@@ -141,10 +141,10 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
     <div className={`modal-backdrop ${isClosing ? 'closing' : ''}`}>
       <div className="spin-modal-card" role="dialog" aria-modal="true">
         <div className="spin-modal-header">
-          <h2 style={{ margin: 0, fontSize: '1.35rem' }}>{t('SPIN_MODAL_TITLE')}</h2>
+          <h2 className="home-modal-title">{t('SPIN_MODAL_TITLE')}</h2>
           <button
             type="button"
-            className="secondary-cancel-btn"
+            className="back-btn"
             disabled={isSpinning || landedCountry !== null}
             onClick={onClose}
           >
@@ -152,7 +152,7 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
           </button>
         </div>
 
-        <label className="spin-filter-row">
+        <label className="checkbox-row">
           <input
             type="checkbox"
             checked={onlyUndiscovered}
@@ -217,7 +217,7 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
                       <g transform={`translate(${CENTER}, ${CENTER})`}>
                         <text 
                           x={0}
-                          y={0}
+                          y={-OUTER_RADIUS * 0.55}
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill="#f8fafc"
@@ -247,8 +247,7 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
 
         <button
           type="button"
-          className="primary-submit-btn"
-          style={{ width: '100%', maxWidth: '280px' }}
+          className="primary-submit-btn spin-submit-btn"
           disabled={isSpinning || landedCountry !== null}
           onClick={handleSpin}
         >
@@ -256,7 +255,7 @@ export function SpinWheelModal({ isOpen, onClose, onDestinationSelected }: SpinW
         </button>
 
         {landedCountry && (
-          <div className="spin-result-overlay">
+          <div className="result-overlay-card">
             <div className="result-label">{t('PULLED_COUNTRY_LABEL')}</div>
             <div className="result-value">{t(`countries.${landedCountry}`)}</div>
             <div className="result-label">{t('FLIGHT_TIME_LABEL')}</div>

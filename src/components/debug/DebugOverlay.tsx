@@ -59,7 +59,7 @@ export function DebugOverlay({ svgRef }: DebugOverlayProps) {
       if (!coords) return;
 
       const formatted = `x: ${coords.x}, y: ${coords.y}`;
-      navigator.clipboard.writeText(formatted);
+      navigator.clipboard.writeText(formatted).catch(() => {});
       setLastCopied(coords);
       console.log('Copied capital coords:', formatted);
     };

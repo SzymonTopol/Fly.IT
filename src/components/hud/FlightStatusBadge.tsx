@@ -8,9 +8,8 @@ const RESUMED_VISIBLE_MS = 1600;
 
 export function FlightStatusBadge() {
     const { t } = useTranslation();
-    const activeFlight = useUserStore(state => state.activeFlight);
-    const hasFlight = activeFlight !== null;
-    const isPaused = activeFlight?.isPaused ?? false;
+    const hasFlight = useUserStore((state) => state.activeFlight !== null);
+    const isPaused = useUserStore((state) => state.activeFlight?.isPaused ?? false);
 
     const [status, setStatus] = useState<BadgeStatus>(() => (hasFlight && isPaused ? 'paused' :  'hidden'));
     const [prevHasFlight, setPrevHasFlight] = useState(hasFlight);

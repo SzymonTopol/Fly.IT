@@ -16,7 +16,6 @@ import { FlightArrivalModal } from './components/hud/FlightArrivalModal.tsx';
 function App() {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [isSpinModalOpen, setIsSpinModalOpen] = useState(false);
-  const [zoomTick, setZoomTick] = useState(0);
 
   const startFlight = useUserStore((state) => state.startFlight);
 
@@ -42,7 +41,7 @@ function App() {
         wheel={{ step: 0.008 }}
         zoomAnimation={{ animationTime: 350, animationType: 'easeOut' }}
         panning={{ velocityDisabled: false }}
-        onTransform={() => setZoomTick((t) => t + 1)}
+        //onTransform={() => setZoomTick((t) => t + 1)}
       >
         <TransformComponent
           wrapperStyle={{ width: '100%', height: '100%' }}
@@ -57,7 +56,7 @@ function App() {
                 userSelect: 'none',
               }}
             />
-            <FlightPlaneOverlay svgRef={svgRef} zoomTick={zoomTick} />
+            <FlightPlaneOverlay svgRef={svgRef} />
             <DiscoveredMapHighlight svgRef={svgRef} />
           </div>
         </TransformComponent>

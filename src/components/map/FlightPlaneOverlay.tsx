@@ -2,15 +2,15 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
 import planeImg from '../../assets/Plane_icon.png';
 import { CAPITAL_COORDS } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
+import { useTransformEffect } from 'react-zoom-pan-pinch';
 
 interface FlightPlaneOverlayProps {
   svgRef: RefObject<SVGSVGElement | null>;
-  zoomTick: number;
 }
 
 const PLANE_SCREEN_SIZE_PX = 42;
 
-export function FlightPlaneOverlay({ svgRef, zoomTick }: FlightPlaneOverlayProps) {
+export function FlightPlaneOverlay({ svgRef }: FlightPlaneOverlayProps) {
   const activeFlight = useUserStore((state) => state.activeFlight);
   const [viewBox, setViewBox] = useState<string>('0 0 10000 6000');
   const [unitsPerPx, setUnitsPerPx] = useState<number>(1);
@@ -32,7 +32,11 @@ export function FlightPlaneOverlay({ svgRef, zoomTick }: FlightPlaneOverlayProps
     syncWithMapSvg();
     window.addEventListener('resize', syncWithMapSvg);
     return () => window.removeEventListener('resize', syncWithMapSvg);
-  }, [syncWithMapSvg, zoomTick, activeFlight?.origin, activeFlight?.destination]);
+  }, [syncWithMapSvg, activeFlight?.origin, activeFlight?.destination]);
+
+  useTransformEffect(() => {
+    syncWithMapSvg();
+  });
 
   if (!activeFlight) return null;
 

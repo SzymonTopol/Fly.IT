@@ -81,7 +81,7 @@ export function TopPanel() {
           </div>
         </div>
       ) : (
-        <div style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center' }}>
+        <div className="top-panel-empty">
           {t('NO_DESTINATION_SELECTED')}
         </div>
       )}

@@ -83,12 +83,12 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
 
   return (
     <aside className={`left-panel ${isOpen ? '' : 'closed'}`}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{t('MAIN_TITLE')}</h2>
+      <div className="left-panel-header">
+        <h2 className="left-panel-title">{t('MAIN_TITLE')}</h2>
         <select
           className="modern-select compact"
           aria-label={t('LANGUAGE_SELECT_LABEL')}
-          value={i18n.resolvedLanguage}
+          value={i18n.resolvedLanguage ?? 'en'}
           onChange={(e) => i18n.changeLanguage(e.target.value)}
         >
           {SUPPORTED_LANGUAGES.map((lang) => (
@@ -160,16 +160,7 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
         </div>
       </div>
 
-      <button
-        type="button"
-        className={`left-panel-options-btn ${isOptionsOpen ? 'active' : ''}`}
-        onClick={handleToggleOptions}
-        aria-label={t('OPTIONS_TITLE')}
-        title={t('OPTIONS_TITLE')}
-      >
-        <img src={gearIcon} alt={t('OPTIONS_TITLE')} />
-      </button>
-
+      <div className="left-panel-footer">
       <div className="audio-toggle-row">
         <button
           type="button"
@@ -189,6 +180,15 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
           <span>{t('CABIN_TOGGLE_LABEL')}</span>
         </button>
       </div>
+      <button
+        type="button"
+        className={`left-panel-options-btn ${isOptionsOpen ? 'active' : ''}`}
+        onClick={handleToggleOptions}
+        aria-label={t('OPTIONS_TITLE')}
+        title={t('OPTIONS_TITLE')}
+      >
+        <img src={gearIcon} alt={t('OPTIONS_TITLE')} />
+      </button>
 
       <div className={`options-flyout ${isOptionsOpen ? 'open' : ''}`}>
         <h3 className="options-flyout-title">{t('OPTIONS_TITLE')}</h3>
@@ -268,6 +268,9 @@ export function LeftPanel({ onOpenSpinWheel }: LeftPanelProps) {
       >
         {isOpen ? '‹' : '›'}
       </button>
+      </div>
+
+      
     </aside>
   );
 }

@@ -15,18 +15,20 @@ export function FlightArrivalModal() {
   useEffect(() => {
     if (!lastCompletedFlight) return;
 
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
+
     const holdTimer = setTimeout(() => {
       setIsClosing(true);
-
-      const closeTimer = setTimeout(() => {
+      closeTimer = setTimeout(() => {
         setIsClosing(false);
         clearLastCompletedFlight();
       }, ARRIVAL_FADE_MS);
-
-      return () => clearTimeout(closeTimer);
     }, ARRIVAL_HOLD_MS);
 
-    return () => clearTimeout(holdTimer);
+    return () => {
+      clearTimeout(holdTimer);
+      if (closeTimer !== undefined) clearTimeout(closeTimer);
+    };
   }, [lastCompletedFlight, clearLastCompletedFlight]);
 
   if (!lastCompletedFlight) return null;

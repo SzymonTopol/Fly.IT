@@ -8,6 +8,8 @@ class SoundEngine {
   private cabinMasterGain: GainNode | null = null;
   private isCabinRunning = false;
 
+  private suspendTimeout: number | null = null;
+
   private ensureAudioElement(url: string): HTMLAudioElement {
     if (!this.audioEl) {
       this.audioEl = new Audio();
@@ -23,16 +25,20 @@ class SoundEngine {
   }
 
   public async syncRadio(enabled: boolean, volume: number, url: string): Promise<boolean> {
-    const cleanUrl = url.trim() || DEFAULT_RADIO_STREAM_URL;
-    const audio = this.ensureAudioElement(cleanUrl);
-    audio.volume = Math.min(1, Math.max(0, volume));
-
+    const clampedVolume = Math.min(1, Math.max(0, volume));
     if (!enabled) {
-      if (!audio.paused) {
-        audio.pause();
-      }
+      if (this.audioEl) { 
+        if (!this.audioEl.paused) this.audioEl.pause();      
+        this.audioEl.removeAttribute('src');
+        this.audioEl.load();
+    }
+      this.currentUrl = '';
       return false;
     }
+
+    const cleanUrl = url.trim() || DEFAULT_RADIO_STREAM_URL;
+    const audio = this.ensureAudioElement(cleanUrl);
+    audio.volume = clampedVolume;
 
     try {
       if (audio.paused) {
@@ -135,22 +141,33 @@ class SoundEngine {
       }
       this.isCabinRunning = true;
       const targetGain = Math.min(1, Math.max(0, volume)) * 0.65;
-      this.cabinMasterGain.gain.setTargetAtTime(targetGain, this.audioCtx.currentTime, 0.25);
+      this.cabinMasterGain.gain.cancelScheduledValues(this.audioCtx.currentTime).setTargetAtTime(targetGain, this.audioCtx.currentTime, 0.25);
+      if (this.suspendTimeout !== null) {
+        clearTimeout(this.suspendTimeout);
+        this.suspendTimeout = null;
+      }
     } else if (this.isCabinRunning) {
       this.isCabinRunning = false;
-      this.cabinMasterGain.gain.setTargetAtTime(0, this.audioCtx.currentTime, 0.2);
+      this.cabinMasterGain.gain.cancelScheduledValues(this.audioCtx.currentTime).setTargetAtTime(0, this.audioCtx.currentTime, 0.2);
+      this.suspendTimeout = window.setTimeout(() => {
+        if (!this.isCabinRunning && this.audioCtx?.state === 'running') {
+          this.audioCtx.suspend();
+        }
+      }, 650);
     }
   }
 
   public stopAll(): void {
     if (this.audioEl) {
       this.audioEl.pause();
-      this.audioEl.src = '';
+      // this.audioEl.src = '';
+      this.audioEl.removeAttribute('src');
+      this.audioEl.load();
       this.currentUrl = '';
     }
     if (this.audioCtx && this.cabinMasterGain) {
       this.isCabinRunning = false;
-      this.cabinMasterGain.gain.setTargetAtTime(0, this.audioCtx.currentTime, 0.05);
+      this.cabinMasterGain.gain.cancelScheduledValues(this.audioCtx.currentTime).setTargetAtTime(0, this.audioCtx.currentTime, 0.05);
     }
   }
 }
