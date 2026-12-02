@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
-import WorldMap from './assets/world-map.svg?react';
+import WorldMap from './assets/world-map.svg?raw';
 import { DEBUG } from './config.ts';
 import { DebugOverlay } from './components/debug/DebugOverlay.tsx';
 import { LeftPanel } from './components/hud/LeftPanel.tsx';
@@ -14,10 +14,25 @@ import { DiscoveredMapHighlight } from './components/map/DiscoveredMapHighlight.
 import { FlightArrivalModal } from './components/hud/FlightArrivalModal.tsx';
 
 function App() {
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [isSpinModalOpen, setIsSpinModalOpen] = useState(false);
 
   const startFlight = useUserStore((state) => state.startFlight);
+
+  useLayoutEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container) return;
+
+    container.innerHTML = WorldMap;
+    const svg = container.querySelector('svg');
+    if (svg) {
+      svg.style.width = '100%';
+      svg.style.height = '100%';
+      svg.style.userSelect = 'none';
+      svgRef.current = svg;
+    }
+  }, []);
 
   return (
     <div className="app-viewport">
@@ -41,21 +56,13 @@ function App() {
         wheel={{ step: 0.008 }}
         zoomAnimation={{ animationTime: 350, animationType: 'easeOut' }}
         panning={{ velocityDisabled: false }}
-        //onTransform={() => setZoomTick((t) => t + 1)}
       >
         <TransformComponent
           wrapperStyle={{ width: '100%', height: '100%' }}
           contentStyle={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <div className="map-stage">
-            <WorldMap
-              ref={svgRef}
-              style={{
-                width: '100%',
-                height: '100%',
-                userSelect: 'none',
-              }}
-            />
+            <div ref={mapContainerRef} style={{ width: '100%', height: '100%' }} />
             <FlightPlaneOverlay svgRef={svgRef} />
             <DiscoveredMapHighlight svgRef={svgRef} />
           </div>
