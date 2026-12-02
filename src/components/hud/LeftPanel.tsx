@@ -6,6 +6,15 @@ import { SUPPORTED_LANGUAGES } from '../../i18n.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import gearIcon from '../../assets/Gear_icon.png';
 
+// Panel responsible for most of the navigation of the site
+/* 
+ it has changing the language,
+ showing home countrym
+ showing discovered and undiscovered countries,
+ toggling radio and cabin hum
+ and of course the settings pannel is hidden here (master gain of radio and cabin hum, setting radio url and ofc the clear data button)
+*/
+
 interface LeftPanelProps {
   onOpenSpinWheel: () => void;
 }

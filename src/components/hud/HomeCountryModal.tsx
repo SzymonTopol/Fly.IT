@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { CAPITAL_COORDS, type CountryId } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 
+// Effectively a large list of 'pick your home (starting) country' options
+
 const AVAILABLE_COUNTRIES = Object.keys(CAPITAL_COORDS) as CountryId[];
 
 export function HomeCountryModal() {

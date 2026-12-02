@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUserStore } from '../../store/useUserStore.ts';
 
+// A small popup when the flight is completed
+
 const ARRIVAL_HOLD_MS = 2200;
 const ARRIVAL_FADE_MS = 280;
 

@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUserStore } from '../../store/useUserStore.ts';
 
+// Shows up in the top right of the screen (informs user that flight is paused mostly),
+// If the flight is resumed it shows for a bit and then dissapears
+
 type BadgeStatus = 'hidden' | 'paused' | 'resumed';
 
 const RESUMED_VISIBLE_MS = 1600;

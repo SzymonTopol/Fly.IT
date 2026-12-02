@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUserStore } from '../../store/useUserStore.ts';
 
+// Main, top panel that has timer, countries (from and where to) and does the calculation of how much time is left for the flight
+
 const TIMER_TICK_MS = 200;
 
 function formatFlightClock(ms: number): string {

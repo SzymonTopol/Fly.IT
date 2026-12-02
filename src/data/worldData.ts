@@ -1,3 +1,9 @@
+// Overall data of every single defined tag (3 letter ISO identifier) in the world,
+// With their data coordinates (on the site's map ofc)
+// And the flight times (in minutes) from every single one to every other
+// Micronations like VAT use the nearest airport of neighboring countries
+// In case of south africa, the location of capital is set for capetown
+
 export type CountryId =
   | 'AFG' | 'AGO' | 'ALB' | 'AND' | 'ARE' | 'ARG' | 'ARM' | 'ATG' | 'AUS' | 'AUT' | 'AZE' | 'BDI'
   | 'BEL' | 'BEN' | 'BES' | 'BFA' | 'BGD' | 'BGR' | 'BHR' | 'BHS' | 'BIH' | 'BLR' | 'BLZ' | 'BMU'

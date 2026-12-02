@@ -2,6 +2,8 @@ import { useEffect, useState, type RefObject } from 'react';
 import { CAPITAL_COORDS, type CountryId } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 
+// Debug tools for testing, doesn't show up in production
+
 interface SvgCoords {
   x: number;
   y: number;

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { FLIGHT_ROUTES, type CountryId } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 
+// This file is probably one of the most complex ones, it is effectively a giant spinwheel that picks the random country as a destinaiton
+
 interface SpinWheelModalProps {
   isOpen: boolean;
   onClose: () => void;

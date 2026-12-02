@@ -4,6 +4,9 @@ import { CAPITAL_COORDS } from '../../data/worldData.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import planeImg from '../../assets/Plane_icon.png';
 
+// This overlay is responsible for rendering plane (the icon) on the map, moving from home country
+// to the destination country, it points towards the destination and goes in a straight line
+
 interface FlightPlaneOverlayProps {
   svgRef: RefObject<SVGSVGElement | null>;
 }
